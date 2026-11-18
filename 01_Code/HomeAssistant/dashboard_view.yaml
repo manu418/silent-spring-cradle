@@ -1,0 +1,377 @@
+# Home Assistant dashboard view for the spring cradle (sections view).
+# Paste it as a new view in the raw configuration editor of a dashboard.
+#
+# - Needs the custom cards "apexcharts-card" (HACS) and
+#   "federwiege-anschwingen-card" (in this folder).
+# - Entity ids are those of my installation; adjust them to yours.
+# - Some entities are helpers, scripts and template sensors that are not part
+#   of the firmware (weight, calibration, energy, daily statistics).
+# - The developer sections are only shown to one user: replace YOUR_USER_ID
+#   with your own user id, or delete those "visibility" blocks.
+
+type: sections
+max_columns: 4
+title: Federwiege
+path: federwiege
+sections:
+- type: grid
+  cards:
+  - type: heading
+    heading_style: title
+    heading: Bedienung
+  - type: tile
+    entity: switch.wiege_motor
+  - type: tile
+    entity: number.soll_amplitude
+    vertical: false
+    features_position: bottom
+  - type: tile
+    entity: number.federwiege_einschlaf_dauer
+  - type: tile
+    entity: number.federwiege_einschlaf_hub
+  - type: custom:federwiege-anschwingen-card
+- type: grid
+  cards:
+  - type: heading
+    heading_style: title
+    heading: Wiege
+  - type: tile
+    entity: sensor.federwiege_status
+  - type: tile
+    entity: sensor.ist_amplitude
+  - type: tile
+    entity: sensor.federwiege_effektiver_soll_hub
+  - type: tile
+    entity: sensor.federwiege_einschlaf_restzeit
+  - type: tile
+    entity: sensor.federwiege_schwingfrequenz
+  - type: tile
+    entity: sensor.federwiege_motortemperatur
+  - type: heading
+    heading_style: subtitle
+    heading: Kind
+  - type: tile
+    entity: sensor.federwiege_unruhe_ubersicht
+    name: Unruhe
+    icon: mdi:sleep-off
+  - type: tile
+    entity: sensor.federwiege_unruhe
+    name: Unruhe
+    icon: mdi:sleep-off
+  - type: tile
+    entity: sensor.federwiege_gewicht
+    name: Gewicht (aktuell)
+  - type: tile
+    entity: sensor.federwiege_gewicht_tagesmedian
+    name: Gewicht (Median 24 h)
+    icon: mdi:scale-bathroom
+- type: grid
+  cards:
+  - type: heading
+    heading_style: title
+    heading: Statistik
+  - type: custom:apexcharts-card
+    graph_span: 2h
+    header:
+      show: true
+      title: Unruhe & Ist-Hub (2 h)
+      show_states: true
+      colorize_states: true
+    apex_config:
+      chart:
+        zoom:
+          enabled: true
+          type: x
+        toolbar:
+          show: true
+          tools:
+            zoom: true
+            reset: true
+        height: 200
+      legend:
+        show: false
+    yaxis:
+    - id: pct
+      min: 0
+      max: 100
+      decimals: 0
+      apex_config:
+        tickAmount: 4
+        title:
+          text: Unruhe %
+    - id: cm
+      min: 0
+      max: 20
+      decimals: 0
+      opposite: true
+      apex_config:
+        tickAmount: 4
+        title:
+          text: Hub cm
+    series:
+    - entity: sensor.federwiege_unruhe
+      name: Unruhe
+      type: area
+      stroke_width: 2
+      color: '#FF9800'
+      opacity: 0.3
+      curve: stepline
+      float_precision: 0
+      yaxis_id: pct
+    - entity: sensor.ist_amplitude
+      name: Ist-Hub
+      type: line
+      stroke_width: 2
+      color: '#03A9F4'
+      unit: cm
+      yaxis_id: cm
+    grid_options:
+      columns: 12
+  - type: custom:apexcharts-card
+    header:
+      show: true
+      title: Schwingdauer pro Tag (14 Tage)
+      show_states: true
+      colorize_states: true
+    graph_span: 14d
+    span:
+      end: day
+    series:
+    - entity: sensor.federwiege_schwingdauer_heute
+      name: Heute
+      type: column
+      group_by:
+        func: max
+        duration: 1d
+      show:
+        legend_value: false
+      color: '#3498db'
+    apex_config:
+      chart:
+        height: 200
+    grid_options:
+      columns: 12
+  - type: custom:apexcharts-card
+    graph_span: 60d
+    span:
+      end: day
+    header:
+      show: true
+      title: Gewicht (60 Tage, Tagesmittel)
+      show_states: true
+      colorize_states: true
+    yaxis:
+    - decimals: 2
+    series:
+    - entity: sensor.federwiege_gewicht
+      name: Gewicht
+      type: line
+      stroke_width: 2
+      color: '#4CAF50'
+      statistics:
+        type: mean
+        period: day
+        align: middle
+      show:
+        legend_value: false
+      curve: straight
+    apex_config:
+      chart:
+        height: 200
+    grid_options:
+      columns: 12
+  - type: custom:apexcharts-card
+    graph_span: 24h
+    header:
+      show: true
+      title: Motortemperatur (24 h)
+    apex_config:
+      chart:
+        zoom:
+          enabled: true
+          type: x
+        toolbar:
+          show: true
+          tools:
+            zoom: true
+            reset: true
+        height: 200
+    yaxis:
+    - min: 0
+      max: 50
+    series:
+    - entity: sensor.federwiege_motortemperatur
+      name: Motortemperatur
+      type: line
+      stroke_width: 2
+      color: '#03A9F4'
+      group_by:
+        duration: 1m
+        func: avg
+    grid_options:
+      columns: 12
+  column_span: 2
+- type: grid
+  visibility:
+  - condition: user
+    users:
+    - YOUR_USER_ID
+  cards:
+  - type: heading
+    heading_style: title
+    heading: Entwickler-Inputs
+  - type: tile
+    entity: number.regler_verstarkung_k_p
+  - type: tile
+    entity: number.federwiege_regler_nachstellung_k_i
+  - type: tile
+    entity: number.federwiege_grundstrom_seilspannung
+  - type: tile
+    entity: number.federwiege_impuls_arbeitspunkt_2
+  - type: tile
+    entity: number.federwiege_wachstrom
+  - type: tile
+    entity: switch.federwiege_schlafwache
+  - type: tile
+    entity: switch.federwiege_start_per_anschubsen
+  - type: tile
+    entity: input_number.federwiege_waage_tara
+    name: Tara (Wiege + Bettzeug)
+  - type: tile
+    entity: switch.federwiege_wlan_stromsparen
+  - type: tile
+    entity: switch.federwiege_status_led
+  - type: tile
+    entity: script.federwiege_energie_zuruecksetzen
+    name: Energie zurücksetzen
+    icon: mdi:backup-restore
+    tap_action:
+      action: toggle
+- type: grid
+  visibility:
+  - condition: user
+    users:
+    - YOUR_USER_ID
+  cards:
+  - type: heading
+    heading_style: title
+    heading: Diagnose
+  - type: tile
+    entity: sensor.federwiege_berechneter_boost_strom
+  - type: tile
+    entity: sensor.federwiege_regler_i_anteil
+  - type: tile
+    entity: sensor.federwiege_impulsdauer_gemessen
+  - type: tile
+    entity: sensor.federwiege_spitzendrehzahl_aufwickeln
+  - type: tile
+    entity: sensor.federwiege_motorleistung
+  - type: tile
+    entity: sensor.federwiege_energie_seit_reset
+    name: Energie seit Reset
+  - type: tile
+    entity: sensor.federwiege_thermische_drosselung
+  - type: tile
+    entity: sensor.federwiege_poti_rohwert
+    name: Poti-Rohwert
+  - type: tile
+    entity: sensor.federwiege_unruhe_rohwert
+    name: Unruhe-Rohwert
+  - type: tile
+    entity: sensor.federwiege_feinfrequenz
+  - type: tile
+    entity: sensor.federwiege_hub_im_wagefenster
+- type: grid
+  visibility:
+  - condition: user
+    users:
+    - YOUR_USER_ID
+  cards:
+  - type: heading
+    heading_style: title
+    heading: Verbindung
+  - type: tile
+    entity: sensor.federwiege_wlan_signal
+  - type: tile
+    entity: sensor.federwiege_neustartgrund
+  - type: tile
+    entity: sensor.federwiege_wlan_abbruche
+  - type: tile
+    entity: sensor.federwiege_wlan_trenngrund
+  - type: tile
+    entity: sensor.federwiege_mqtt_abbruche
+  - type: tile
+    entity: sensor.federwiege_mqtt_trenngrund
+- type: grid
+  visibility:
+  - condition: user
+    users:
+    - YOUR_USER_ID
+  cards:
+  - type: heading
+    heading_style: title
+    heading: Testmodus
+  - type: tile
+    entity: switch.test_modus_manuell
+  - type: tile
+    entity: number.federwiege_test_strom
+  - type: tile
+    entity: sensor.federwiege_seil_position
+    visibility:
+    - condition: state
+      entity: sensor.federwiege_seil_position
+      state_not: unavailable
+  - type: tile
+    entity: sensor.federwiege_spulendrehzahl
+    visibility:
+    - condition: state
+      entity: sensor.federwiege_spulendrehzahl
+      state_not: unavailable
+  - type: tile
+    entity: sensor.federwiege_motorspannung
+    visibility:
+    - condition: state
+      entity: sensor.federwiege_motorspannung
+      state_not: unavailable
+- type: grid
+  cards:
+  - type: heading
+    heading: Waage-Kalibrierung
+  - type: tile
+    entity: input_number.federwiege_waage_kalibriermasse
+    name: Kalibriermasse (Scheiben)
+  - type: tile
+    entity: input_boolean.federwiege_kalibrierung_lauft
+    name: Kalibrierung läuft
+  - type: tile
+    entity: script.federwiege_waage_punkt_aufnehmen
+    name: Punkt aufnehmen
+  - type: tile
+    entity: script.federwiege_waage_hub_fahrt
+    name: Hub-Fahrt
+  - type: tile
+    entity: script.federwiege_waage_kennlinie_berechnen
+    name: Kennlinie berechnen
+  - type: tile
+    entity: input_number.federwiege_waage_a
+    name: A
+  - type: tile
+    entity: input_number.federwiege_waage_offset
+    name: Offset
+  - type: tile
+    entity: input_number.federwiege_waage_hub_koeffizient
+    name: Hub-Koeffizient
+  - type: tile
+    entity: input_number.federwiege_waage_bezugshub
+    name: Bezugshub
+  - type: todo-list
+    entity: todo.federwiege_waage_punkte
+    hide_create: true
+    grid_options:
+      columns: full
+  visibility:
+  - condition: user
+    users:
+    - YOUR_USER_ID
+icon: mdi:tray
+cards: []

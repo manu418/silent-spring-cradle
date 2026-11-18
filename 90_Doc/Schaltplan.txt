@@ -1,0 +1,47 @@
+FEDERWIEGE — VERDRAHTUNG
+========================
+
+  20-V-Netzteil                   Powerbank (USB-C)
+  (z. B. Laptop-Netzteil)         -> USB-PD-Trigger, fest 20 V
+        |                                |
+        +---------------+----------------+
+                        |
+           [Hauptschalter, im Poti integriert]
+                        |
+                    +20 V Bus  ---------------------------------------+
+                        |                                            |
+   Empfohlen am Eingang:                                             |
+     Elko 220...470 uF / 35 V  +  TVS SMBJ22A gegen GND              |
+                        |                                            |
+                        v                                            v
+           +------------------------+                 +--------------------------+
+           |  Step-down -> 5 V      |                 |  SimpleFOC Mini (DRV8313)|
+           +-----------+------------+                 |  VIN = 20 V              |
+                       | 5 V                          +---+---+---+---------+----+
+                       v                                  |   |   |         |
+           +------------------------+   IN1  GPIO 25 -----+   |   |         | Phasen A,B,C
+           |  ESP32 DevKit V1       |   IN2  GPIO 26 ---------+   |         v
+           |  (WROOM-32)            |   IN3  GPIO 13 -------------+   +--------------+
+           |                        |   EN   GPIO 33 ------------>    | BLDC Gimbal, |
+           +--+----+----+----+--+---+                                 | 7 Polpaare,  |
+              |    |    |    |  |                                     | 13,8 Ohm     |
+   3,3 V -----+    |    |    |  |                                     +------+-------+
+   I2C SDA 21 -----+    |    |  |                                            | Welle
+   I2C SCL 22 ----------+    |  |          +------------------+              v
+                             |  +--------->| AS5600 (3,3 V)   |<---  Diametral-Magnet
+                             |             +------------------+      1...2 mm Abstand
+                             |
+   Peripherie am ESP32:
+     GPIO 34  Poti Soll-Hub (1...10 kOhm zwischen 3V3 und GND), Schleifer + 100 nF gegen GND
+     GPIO 35  NTC am Motor: 3V3 - 100 kOhm - GPIO 35 - NTC 100k - GND, 100 nF am Messpunkt (Pflicht)
+     GPIO 32  Status-LED mit Vorwiderstand gegen GND
+     GPIO 18  Taster Einschlaf-Dauer gegen GND (interner Pull-up)
+     GPIO 19  Taster Einschlaf-Hub  gegen GND (interner Pull-up)
+
+Hinweise
+--------
+- Einschaltreihenfolge beim Netzteil: erst Stecker an die Wiege, dann Netzteil in
+  die Steckdose. Der harte Spannungssprung beim Einstecken kann sonst Spitzen
+  erzeugen; Elko und TVS am Eingang daempfen sie.
+- Poti und NTC muessen an ADC1 haengen (GPIO 32-39); ADC2 ist bei aktivem WLAN
+  nicht nutzbar.

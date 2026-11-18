@@ -1,0 +1,47 @@
+SPRING CRADLE — WIRING
+======================
+English version of Schaltplan.txt
+
+  20 V power supply               Power bank (USB-C)
+  (e.g. a laptop supply)          -> USB-PD trigger, fixed 20 V
+        |                                |
+        +---------------+----------------+
+                        |
+          [Main switch, built into the pot]
+                        |
+                    +20 V bus  ---------------------------------------+
+                        |                                            |
+   Recommended at the input:                                         |
+     Electrolytic 220...470 uF / 35 V  +  TVS SMBJ22A to GND         |
+                        |                                            |
+                        v                                            v
+           +------------------------+                 +--------------------------+
+           |  Step-down -> 5 V      |                 |  SimpleFOC Mini (DRV8313)|
+           +-----------+------------+                 |  VIN = 20 V              |
+                       | 5 V                          +---+---+---+---------+----+
+                       v                                  |   |   |         |
+           +------------------------+   IN1  GPIO 25 -----+   |   |         | Phases A,B,C
+           |  ESP32 DevKit V1       |   IN2  GPIO 26 ---------+   |         v
+           |  (WROOM-32)            |   IN3  GPIO 13 -------------+   +--------------+
+           |                        |   EN   GPIO 33 ------------>    | BLDC gimbal, |
+           +--+----+----+----+--+---+                                 | 7 pole pairs,|
+              |    |    |    |  |                                     | 13.8 Ohm     |
+   3.3 V -----+    |    |    |  |                                     +------+-------+
+   I2C SDA 21 -----+    |    |  |                                            | Shaft
+   I2C SCL 22 ----------+    |  |          +------------------+              v
+                             |  +--------->| AS5600 (3.3 V)   |<---  Diametric magnet
+                             |             +------------------+      1...2 mm gap
+                             |
+   Peripherals on the ESP32:
+     GPIO 34  Pot for target stroke (1...10 kOhm between 3V3 and GND), wiper + 100 nF to GND
+     GPIO 35  NTC on the motor: 3V3 - 100 kOhm - GPIO 35 - NTC 100k - GND, 100 nF at the node (mandatory)
+     GPIO 32  Status LED with series resistor to GND
+     GPIO 18  Button "fall-asleep duration" to GND (internal pull-up)
+     GPIO 19  Button "fall-asleep stroke"   to GND (internal pull-up)
+
+Notes
+-----
+- Power-up order with the mains supply: connect the plug to the cradle first, then
+  the supply to the wall. The hard voltage step when plugging in can otherwise
+  cause spikes; the capacitor and TVS at the input damp them.
+- Pot and NTC must be on ADC1 (GPIO 32-39); ADC2 is unusable while WiFi is active.

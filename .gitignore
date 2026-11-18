@@ -1,0 +1,16 @@
+# secrets
+secrets.h
+
+# build output
+.pio/
+build/
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+
+# python
+__pycache__/
+*.egg*
+*venv*
